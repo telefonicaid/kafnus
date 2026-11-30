@@ -30,6 +30,8 @@
  *
  * It only syncs when SonarQube's last analysis is of the current head of the
  * default branch, so a fix merged but not analysed yet is never published again.
+ * It also stops when the issues could not be read completely from Sonar, as the
+ * missing ones would look fixed and their sub-issues would be closed.
  *
  * Environment:
  *   SONAR_HOST_URL     Sonar base URL (defaults to sonar.host.url in sonar-project.properties)
@@ -58,6 +60,7 @@ const RULE_MARKER_RE = /<!-- sonar-sync:rule=(\S+) -->/;
 const KEYS_MARKER_RE = /<!-- sonar-keys: ([^>]*) -->/;
 const PARENT_TITLE = 'SonarQube: issues backlog';
 
+const SONAR_MAX_RESULTS = 10000;
 const SEVERITY_RANK = { INFO: 0, LOW: 1, MEDIUM: 2, HIGH: 3, BLOCKER: 4 };
 // Legacy (pre-MQR) severities mapped to the MQR scale
 const LEGACY_SEVERITY = { INFO: 'INFO', MINOR: 'LOW', MAJOR: 'MEDIUM', CRITICAL: 'HIGH', BLOCKER: 'BLOCKER' };
@@ -72,6 +75,8 @@ const DEFAULT_CONFIG = {
     maxFindingsPerIssue: 25,
     maxOpenSubIssues: 5,
     maxRuleDescriptionChars: 20000,
+    // Command that has to pass after a fix, shown in every sub-issue; null to leave it out
+    validation: null,
     // Line every fix adds to (or increments in) the changelog; null to leave the changelog out
     changelog: { file: 'CHANGES_NEXT_RELEASE', entry: 'Hardening: sonar issues fixed' }
 };
@@ -145,7 +150,10 @@ export function loadConfig(text) {
             throw new Error(`${key} must be a positive integer`);
         }
     }
-    const { changelog } = cfg;
+    const { changelog, validation } = cfg;
+    if (validation !== null && (typeof validation !== 'string' || validation.trim() === '')) {
+        throw new Error('validation must be null or a non-empty string');
+    }
     if (changelog !== null && !(typeof changelog?.file === 'string' && typeof changelog?.entry === 'string')) {
         throw new Error('changelog must be null or an object with "file" and "entry" strings');
     }
@@ -481,7 +489,7 @@ export function renderSubIssueBody({ ruleKey, rule, findings, ctx }) {
         '',
         '- Every finding listed above is fixed, without changing the behaviour of the code.',
         '- The change is limited to these findings (no unrelated refactors).',
-        '- `cd kafnus-ngsi && npm install && npm run lint && npm test` passes.',
+        ...(ctx.validation ? [`- \`${ctx.validation}\` passes.`] : []),
         ...(ctx.changelog ? [`- \`${ctx.changelog.file}\` is updated as explained below.`] : []),
         '',
         ...renderChangelogSection(findings, ctx.changelog)
@@ -583,7 +591,7 @@ function githubClient(repo, token) {
     const headers = {
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'kafnus-sonar-issues-sync'
+        'User-Agent': 'sonar-issues-sync'
     };
     if (token) {
         headers.Authorization = `Bearer ${token}`;
@@ -600,6 +608,7 @@ function githubClient(repo, token) {
         );
 }
 
+/** Open issues of the project, and how many Sonar says there are (it serves 10000 at most). */
 async function fetchSonarIssues(sonar, projectKey) {
     const issues = [];
     for (let page = 1; ; page++) {
@@ -611,16 +620,24 @@ async function fetchSonarIssues(sonar, projectKey) {
         });
         issues.push(...res.issues);
         const total = res.paging?.total ?? res.total ?? 0;
-        if (issues.length >= total || res.issues.length === 0) {
-            if (total > 10000) {
-                console.warn(`::warning::Sonar reports ${total} issues, only the first 10000 can be read`);
-            }
-            return issues;
-        }
-        if (page * 500 >= 10000) {
-            return issues;
+        if (issues.length >= total || res.issues.length === 0 || issues.length >= SONAR_MAX_RESULTS) {
+            return { issues, total };
         }
     }
+}
+
+/**
+ * Problem with what was read from Sonar, or null. Issues that could not be read
+ * would be taken for fixed, and their sub-issues closed.
+ */
+export function readProblem({ read, total, analysis }) {
+    if (!analysis) {
+        return 'The SonarQube project could not be read (check SONAR_READ_TOKEN and sonar.projectKey).';
+    }
+    if (read < total || read >= SONAR_MAX_RESULTS) {
+        return `Only ${read} of the open SonarQube issues could be read (the API serves ${SONAR_MAX_RESULTS} at most).`;
+    }
+    return null;
 }
 
 /**
@@ -689,12 +706,20 @@ async function main() {
     };
 
     console.log(`Reading SonarQube project ${projectKey} from ${sonarUrl}`);
-    const sonarIssues = await fetchSonarIssues(sonar, projectKey);
+    const { issues: sonarIssues, total: sonarTotal } = await fetchSonarIssues(sonar, projectKey);
     const analyses = await sonar('api/project_analyses/search', { project: projectKey, ps: 1 }).catch((e) => {
         console.warn(`::warning::Could not read the last analysis: ${e.message}`);
         return null;
     });
     const analysis = analyses?.analyses?.[0];
+
+    const unreliable = readProblem({ read: sonarIssues.length, total: sonarTotal, analysis });
+    if (unreliable && !dryRun) {
+        throw new Error(`${unreliable} Nothing was changed.`);
+    }
+    if (unreliable) {
+        console.warn(`::warning::${unreliable} This preview may be wrong, a real run would stop here.`);
+    }
 
     if (process.env.SKIP_ANALYSIS_CHECK === 'true') {
         console.warn('::warning::Analysis check skipped: fixes not analysed yet may be published again');
@@ -733,6 +758,7 @@ async function main() {
         analysisDate: analysis?.date?.slice(0, 10),
         maxOpenSubIssues: cfg.maxOpenSubIssues,
         maxRuleDescriptionChars: cfg.maxRuleDescriptionChars,
+        validation: cfg.validation,
         changelog: cfg.changelog
     };
     // Security findings are left out of every number, so they cannot be inferred
