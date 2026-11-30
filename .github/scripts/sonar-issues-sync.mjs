@@ -83,7 +83,9 @@ const DEFAULT_CONFIG = {
 /** Number of findings per severity, e.g. { HIGH: 1, MEDIUM: 5 }. */
 export function countBySeverity(findings) {
     const counts = {};
-    for (const f of findings) counts[f.severity] = (counts[f.severity] || 0) + 1;
+    for (const f of findings) {
+        counts[f.severity] = (counts[f.severity] || 0) + 1;
+    }
     return counts;
 }
 
@@ -98,12 +100,16 @@ export function formatSeverityCounts(counts) {
 
 function addSeverityCounts(a, b) {
     const out = { ...a };
-    for (const [s, n] of Object.entries(b)) out[s] = (out[s] || 0) + n;
+    for (const [s, n] of Object.entries(b)) {
+        out[s] = (out[s] || 0) + n;
+    }
     return out;
 }
 
 export function renderChangelogSection(findings, changelog) {
-    if (!changelog) return [];
+    if (!changelog) {
+        return [];
+    }
     const counts = countBySeverity(findings);
     const line = (c) => `- ${changelog.entry} (${formatSeverityCounts(c)})`;
     const example = { MEDIUM: 2, LOW: 1 };
@@ -150,7 +156,9 @@ export function parseProperties(text) {
     const props = {};
     for (const line of text.split(/\r?\n/)) {
         const m = line.match(/^\s*([^#!\s=][^=]*?)\s*=\s*(.*?)\s*$/);
-        if (m) props[m[1]] = m[2];
+        if (m) {
+            props[m[1]] = m[2];
+        }
     }
     return props;
 }
@@ -218,8 +226,11 @@ export function filterFindings(issues, cfg, projectKey) {
             SEVERITY_RANK[severity] < minRank
         ) {
             // Left-out security findings are counted apart and never shown
-            if (qualities.includes('SECURITY')) security++;
-            else ignored++;
+            if (qualities.includes('SECURITY')) {
+                security++;
+            } else {
+                ignored++;
+            }
             continue;
         }
         published.push({
@@ -239,7 +250,9 @@ export function filterFindings(issues, cfg, projectKey) {
 export function groupByRule(findings) {
     const groups = new Map();
     for (const f of findings) {
-        if (!groups.has(f.rule)) groups.set(f.rule, []);
+        if (!groups.has(f.rule)) {
+            groups.set(f.rule, []);
+        }
         groups.get(f.rule).push(f);
     }
     for (const list of groups.values()) {
@@ -259,7 +272,9 @@ export function ruleSummary(findings) {
 
 export function chunk(list, size) {
     const out = [];
-    for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+    for (let i = 0; i < list.length; i += size) {
+        out.push(list.slice(i, i + size));
+    }
     return out;
 }
 
@@ -273,9 +288,13 @@ export function parseSyncIssue(ghIssue) {
         body,
         locked: (ghIssue.assignees || []).length > 0
     };
-    if (body.includes(PARENT_MARKER)) return { ...base, kind: 'parent' };
+    if (body.includes(PARENT_MARKER)) {
+        return { ...base, kind: 'parent' };
+    }
     const rule = body.match(RULE_MARKER_RE);
-    if (!rule) return null;
+    if (!rule) {
+        return null;
+    }
     const keys = body.match(KEYS_MARKER_RE);
     const keySet = new Set(
         keys
@@ -298,10 +317,14 @@ export function parseSyncIssue(ghIssue) {
 export function computePlan({ groups, existing, openSonarKeys, cfg }) {
     const byRule = new Map();
     for (const issue of existing) {
-        if (!byRule.has(issue.rule)) byRule.set(issue.rule, []);
+        if (!byRule.has(issue.rule)) {
+            byRule.set(issue.rule, []);
+        }
         byRule.get(issue.rule).push(issue);
     }
-    for (const list of byRule.values()) list.sort((a, b) => a.number - b.number);
+    for (const list of byRule.values()) {
+        list.sort((a, b) => a.number - b.number);
+    }
 
     const rules = new Set([...groups.keys(), ...byRule.keys()]);
     const perRule = [];
@@ -330,8 +353,11 @@ export function computePlan({ groups, existing, openSonarKeys, cfg }) {
         const creates = [];
         batches.forEach((batch, i) => {
             const part = batches.length > 1 ? { index: i + 1, total: batches.length } : null;
-            if (i < unlocked.length) updates.push({ issue: unlocked[i], findings: batch, part });
-            else creates.push({ findings: batch, part });
+            if (i < unlocked.length) {
+                updates.push({ issue: unlocked[i], findings: batch, part });
+            } else {
+                creates.push({ findings: batch, part });
+            }
         });
         closes.push(...unlocked.slice(batches.length));
 
@@ -406,7 +432,9 @@ const SECTION_TITLES = {
 };
 
 export function renderRuleDescription(rule, maxChars) {
-    if (!rule) return '';
+    if (!rule) {
+        return '';
+    }
     let html = '';
     if (Array.isArray(rule.descriptionSections) && rule.descriptionSections.length > 0) {
         for (const section of rule.descriptionSections) {
@@ -488,7 +516,7 @@ export function renderParentBody({ plan, stats, rules, ctx, refs }) {
         '',
         `**Last sync:** ${now} UTC · **Analysis:** \`${ctx.revision.slice(0, 7)}\`${
             ctx.analysisDate ? ` (${ctx.analysisDate})` : ''
-        } · ` + `[SonarQube dashboard](${ctx.sonarUrl}/dashboard?id=${encodeURIComponent(ctx.projectKey)})`,
+        } · [SonarQube dashboard](${ctx.sonarUrl}/dashboard?id=${encodeURIComponent(ctx.projectKey)})`,
         '',
         '### Overview',
         '',
@@ -544,7 +572,9 @@ function sonarClient(baseUrl, token) {
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
     return (path, params = {}) => {
         const url = new URL(path, `${baseUrl}/`);
-        for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+        for (const [k, v] of Object.entries(params)) {
+            url.searchParams.set(k, String(v));
+        }
         return request(url, { headers }, `Sonar GET ${path}`);
     };
 }
@@ -555,7 +585,9 @@ function githubClient(repo, token) {
         'X-GitHub-Api-Version': '2022-11-28',
         'User-Agent': 'kafnus-sonar-issues-sync'
     };
-    if (token) headers.Authorization = `Bearer ${token}`;
+    if (token) {
+        headers.Authorization = `Bearer ${token}`;
+    }
     return (method, path, body) =>
         request(
             `https://api.github.com/repos/${repo}${path}`,
@@ -580,11 +612,14 @@ async function fetchSonarIssues(sonar, projectKey) {
         issues.push(...res.issues);
         const total = res.paging?.total ?? res.total ?? 0;
         if (issues.length >= total || res.issues.length === 0) {
-            if (total > 10000)
+            if (total > 10000) {
                 console.warn(`::warning::Sonar reports ${total} issues, only the first 10000 can be read`);
+            }
             return issues;
         }
-        if (page * 500 >= 10000) return issues;
+        if (page * 500 >= 10000) {
+            return issues;
+        }
     }
 }
 
@@ -594,8 +629,12 @@ async function fetchSonarIssues(sonar, projectKey) {
  * the analysis still show as open in Sonar and would be published again.
  */
 export function analysisProblem({ analysisRevision, headSha, branch }) {
-    if (!analysisRevision) return 'The last SonarQube analysis could not be read.';
-    if (analysisRevision.toLowerCase() === headSha.toLowerCase()) return null;
+    if (!analysisRevision) {
+        return 'The last SonarQube analysis could not be read.';
+    }
+    if (analysisRevision.toLowerCase() === headSha.toLowerCase()) {
+        return null;
+    }
     return (
         `SonarQube has not analysed the current \`${branch}\` yet (last analysis: ` +
         `\`${analysisRevision.slice(0, 7)}\`, ${branch}: \`${headSha.slice(0, 7)}\`). ` +
@@ -608,7 +647,9 @@ async function fetchOpenSyncIssues(gh) {
     for (let page = 1; ; page++) {
         const list = await gh('GET', `/issues?state=open&labels=${BASE_LABEL}&per_page=100&page=${page}`);
         out.push(...list.filter((i) => !i.pull_request));
-        if (list.length < 100) return out;
+        if (list.length < 100) {
+            return out;
+        }
     }
 }
 
@@ -620,19 +661,27 @@ async function main() {
     const dryRun = process.env.DRY_RUN !== 'false';
     const repo = process.env.GITHUB_REPOSITORY;
     const ghToken = process.env.GITHUB_TOKEN;
-    if (!repo) throw new Error('GITHUB_REPOSITORY is required (owner/repo)');
-    if (!dryRun && !ghToken) throw new Error('GITHUB_TOKEN is required when DRY_RUN=false');
+    if (!repo) {
+        throw new Error('GITHUB_REPOSITORY is required (owner/repo)');
+    }
+    if (!dryRun && !ghToken) {
+        throw new Error('GITHUB_TOKEN is required when DRY_RUN=false');
+    }
 
     const cfg = loadConfig(readFileSync(CONFIG_PATH, 'utf8'));
     const props = parseProperties(readFileSync(SONAR_PROPERTIES_PATH, 'utf8'));
     const projectKey = props['sonar.projectKey'];
     const sonarUrl = (process.env.SONAR_HOST_URL || props['sonar.host.url'] || '').replace(/\/+$/, '');
-    if (!projectKey || !sonarUrl) throw new Error('sonar.projectKey and a Sonar URL are required');
+    if (!projectKey || !sonarUrl) {
+        throw new Error('sonar.projectKey and a Sonar URL are required');
+    }
 
     const sonar = sonarClient(sonarUrl, process.env.SONAR_READ_TOKEN);
     const gh = githubClient(repo, ghToken);
     const previewDir = process.env.SYNC_PREVIEW_DIR;
-    if (previewDir) mkdirSync(previewDir, { recursive: true });
+    if (previewDir) {
+        mkdirSync(previewDir, { recursive: true });
+    }
     const log = [];
     const act = (msg) => {
         log.push(msg);
@@ -656,8 +705,11 @@ async function main() {
         if (problem && !dryRun) {
             throw new Error(`${problem} Nothing was changed. To sync anyway, run it with skip_analysis_check.`);
         }
-        if (problem) console.warn(`::warning::${problem} This preview may list findings that are already fixed.`);
-        else console.log(`SonarQube has analysed the current ${branch} (${head.commit.sha.slice(0, 7)})`);
+        if (problem) {
+            console.warn(`::warning::${problem} This preview may list findings that are already fixed.`);
+        } else {
+            console.log(`SonarQube has analysed the current ${branch} (${head.commit.sha.slice(0, 7)})`);
+        }
     }
 
     const { published, security, ignored } = filterFindings(sonarIssues, cfg, projectKey);
@@ -668,7 +720,9 @@ async function main() {
             console.warn(`::warning::Could not read rule ${ruleKey}: ${e.message}`);
             return null;
         });
-        if (res?.rule) rules.set(ruleKey, res.rule);
+        if (res?.rule) {
+            rules.set(ruleKey, res.rule);
+        }
     }
 
     const ctx = {
@@ -689,7 +743,9 @@ async function main() {
     );
 
     const ghIssues = ghToken ? await fetchOpenSyncIssues(gh) : [];
-    if (!ghToken) console.warn('No GITHUB_TOKEN: assuming there are no existing GitHub issues');
+    if (!ghToken) {
+        console.warn('No GITHUB_TOKEN: assuming there are no existing GitHub issues');
+    }
     const parsed = ghIssues.map(parseSyncIssue).filter(Boolean);
     let parent = parsed.find((i) => i.kind === 'parent');
     const existing = parsed.filter((i) => i.kind === 'rule');
@@ -709,11 +765,15 @@ async function main() {
         }))
     ];
     for (const label of labels) {
-        if (dryRun) continue;
+        if (dryRun) {
+            continue;
+        }
         try {
             await gh('GET', `/labels/${encodeURIComponent(label.name)}`);
         } catch (e) {
-            if (e.status !== 404) throw e;
+            if (e.status !== 404) {
+                throw e;
+            }
             await gh('POST', '/labels', label);
             act(`Created label ${label.name}`);
         }
@@ -735,17 +795,20 @@ async function main() {
 
     const refs = new Map();
     const addRef = (rule, ref) => {
-        if (!refs.has(rule)) refs.set(rule, []);
+        if (!refs.has(rule)) {
+            refs.set(rule, []);
+        }
         refs.get(rule).push(ref);
     };
     const subIssueIds = [];
     let previewIndex = 0;
     const preview = (name, body) => {
-        if (previewDir)
+        if (previewDir) {
             writeFileSync(
                 join(previewDir, `${String(++previewIndex).padStart(2, '0')}-${name.replace(/[^\w.-]+/g, '_')}.md`),
                 body
             );
+        }
     };
 
     for (const r of plan) {
@@ -761,9 +824,13 @@ async function main() {
             preview(r.rule, body);
             addRef(r.rule, `#${issue.number}`);
             subIssueIds.push(issue.id);
-            if (issue.title === title && issue.body.replace(/\r\n/g, '\n') === body) continue;
+            if (issue.title === title && issue.body.replace(/\r\n/g, '\n') === body) {
+                continue;
+            }
             act(`Update #${issue.number} (${r.rule}, ${findings.length} findings)`);
-            if (!dryRun) await gh('PATCH', `/issues/${issue.number}`, { title, body });
+            if (!dryRun) {
+                await gh('PATCH', `/issues/${issue.number}`, { title, body });
+            }
         }
         for (const { findings, part } of r.creates) {
             const title = renderTitle(r.rule, rule, part);
@@ -782,11 +849,14 @@ async function main() {
             addRef(r.rule, `#${created.number}`);
             subIssueIds.push(created.id);
         }
-        for (const p of r.pending)
+        for (const p of r.pending) {
             act(`Waiting: ${r.rule} (${p.findings.length} findings), open sub-issue limit reached`);
+        }
         for (const issue of r.closes) {
             act(`Close #${issue.number} (${r.rule}): SonarQube no longer reports its findings`);
-            if (dryRun) continue;
+            if (dryRun) {
+                continue;
+            }
             await gh('POST', `/issues/${issue.number}/comments`, {
                 body: 'SonarQube no longer reports any open finding assigned to this issue, closing it.'
             });
@@ -801,10 +871,14 @@ async function main() {
             for (let page = 1; ; page++) {
                 const list = await gh('GET', `/issues/${parent.number}/sub_issues?per_page=100&page=${page}`);
                 list.forEach((i) => linked.add(i.id));
-                if (list.length < 100) break;
+                if (list.length < 100) {
+                    break;
+                }
             }
             for (const id of subIssueIds) {
-                if (linked.has(id)) continue;
+                if (linked.has(id)) {
+                    continue;
+                }
                 await gh('POST', `/issues/${parent.number}/sub_issues`, { sub_issue_id: id, replace_parent: true });
                 act(`Linked issue id ${id} as sub-issue of #${parent.number}`);
             }
@@ -817,7 +891,9 @@ async function main() {
     preview('parent', parentBody);
     if (parent && parent.body?.replace(/\r\n/g, '\n') !== parentBody) {
         act(`Update parent issue #${parent.number}`);
-        if (!dryRun) await gh('PATCH', `/issues/${parent.number}`, { body: parentBody });
+        if (!dryRun) {
+            await gh('PATCH', `/issues/${parent.number}`, { body: parentBody });
+        }
     }
     if (parent && backlogDone) {
         act(`Close parent issue #${parent.number}: no sub-issue open and no finding waiting`);
