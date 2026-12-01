@@ -669,3 +669,4 @@ def wait_for_ngsi_sentinel(
         consumer.close()
 
     return False
+

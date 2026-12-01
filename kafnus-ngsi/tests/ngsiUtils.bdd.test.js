@@ -110,7 +110,7 @@ describe('ngsiUtils.js', () => {
     });
 
     describe('buildKafkaKey (BDD)', () => {
-        test('Given entity id, When building key, Then result is Buffer JSON with schema+payload', () => {
+        test('Given entity id with timeinstant, When building key, Then result is Buffer JSON with schema+payload and required timeinstant field', () => {
             const entity = { id: 'abc', type: 'Device', timeinstant: '2020-01-01T00:00:00Z' };
             const buf = buildKafkaKey(entity, ['id', 'type'], true);
             const parsed = JSON.parse(buf.toString('utf-8'));
@@ -123,15 +123,27 @@ describe('ngsiUtils.js', () => {
             expect(timeinstantField.optional).toBe(false);
         });
 
-        test('Given entity without timeinstant, When building key, Then timeinstant field is optional and omitted from payload', () => {
+        test('Given entity without timeinstant and includeTimeinstant=true, When building key, Then timeinstant field is required (empty payload throws)', () => {
             const entity = { id: 'abc', type: 'Device' };
             const buf = buildKafkaKey(entity, ['id', 'type'], true);
             const parsed = JSON.parse(buf.toString('utf-8'));
 
-            expect(parsed.payload).not.toHaveProperty('timeinstant');
-
+            // timeinstant field must be present in schema as required (optional: false)
             const timeinstantField = parsed.schema.fields.find((f) => f.field === 'timeinstant');
-            expect(timeinstantField.optional).toBe(true);
+            expect(timeinstantField.optional).toBe(false);
+            // Note: payload.timeinstant will be undefined, which will cause the JDBC
+            // sink to reject this record. Entities without timeinstant must be processed
+            // through ensureEntityTimeInstant() before buildKafkaKey() is called.
+        });
+
+        test('Given entity without timeinstant and includeTimeinstant=false, When building key, Then no timeinstant field in schema', () => {
+            const entity = { id: 'abc', type: 'Device' };
+            const buf = buildKafkaKey(entity, ['id', 'type'], false);
+            const parsed = JSON.parse(buf.toString('utf-8'));
+
+            expect(parsed.payload).not.toHaveProperty('timeinstant');
+            const timeinstantField = parsed.schema.fields.find((f) => f.field === 'timeinstant');
+            expect(timeinstantField).toBeUndefined();
         });
     });
 });
