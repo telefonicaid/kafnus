@@ -60,6 +60,7 @@ async function startMutableConsumerAgent(log, producer) {
                         suffix,
                         flowSuffix: '_mutable',
                         includeTimeinstant: true,
+                        requireTimeinstant: true,
                         keyFields: ['entityid'],
                         ensureTimeInstant: config.ngsi.ensureTimeInstant
                     },

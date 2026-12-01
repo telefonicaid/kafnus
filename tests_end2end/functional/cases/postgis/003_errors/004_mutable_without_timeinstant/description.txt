@@ -1,0 +1,5 @@
+Validates issue #354: a MUTABLE notification without TimeInstant goes to the DLQ and does not stop the sink task.
+
+Expected behavior:
+- The record without TimeInstant is not persisted, and its error is routed to test_error_log.
+- The task keeps running: a later notification with TimeInstant is persisted.

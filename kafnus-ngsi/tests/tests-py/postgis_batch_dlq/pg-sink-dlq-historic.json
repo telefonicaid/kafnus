@@ -22,7 +22,7 @@
     "transforms": "HeaderRouter,convertTimestamp,convertRecvTime",
 
     "transforms.HeaderRouter.type": "com.telefonica.HeaderRouter",
-    "transforms.HeaderRouter.header.key": "target_table",
+    "transforms.HeaderRouter.datamodel": "dm-by-entity-type-database",
 
     "transforms.convertTimestamp.type": "org.apache.kafka.connect.transforms.TimestampConverter$Value",
     "transforms.convertTimestamp.target.type": "Timestamp",

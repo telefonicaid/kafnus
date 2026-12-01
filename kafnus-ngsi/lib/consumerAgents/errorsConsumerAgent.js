@@ -138,18 +138,17 @@ function extractErrorMessage(fullErrorMsg) {
 
 // ================= QUERY =================
 
-function extractOrBuildQuery(errorMsg, valueJson, headers, dbName) {
+function extractOrBuildQuery(errorMsg, valueJson, dbName) {
     const match = errorMsg.match(/(INSERT INTO "[^"]+"[^)]+\)[^)]*\))/);
     if (match) {
         return truncate(match[1], 8000);
     }
 
-    return truncate(buildFallbackQuery(valueJson, headers, dbName), 8000);
+    return truncate(buildFallbackQuery(valueJson, dbName), 8000);
 }
 
-function buildFallbackQuery(valueJson, headers, dbName) {
+function buildFallbackQuery(valueJson, dbName) {
     const payload = valueJson.payload || {};
-    const table = headers.target_table || 'unknown_table';
 
     if (Object.keys(payload).length === 0) {
         return JSON.stringify(valueJson);
@@ -161,7 +160,7 @@ function buildFallbackQuery(valueJson, headers, dbName) {
 
     const values = Object.values(payload).map(formatSqlValue);
 
-    return `INSERT INTO "${dbName}"."${table}" (${columns}) VALUES (${values.join(',')})`;
+    return `INSERT INTO "${dbName}"."unknown_table" (${columns}) VALUES (${values.join(',')})`;
 }
 
 function formatSqlValue(v) {
@@ -255,7 +254,7 @@ async function handleErrorMessage(msg, log, producer, consumer) {
         const errorTopic = buildErrorTopic(dbName);
 
         const errorMessage = extractErrorMessage(fullErrorMsg);
-        const originalQuery = extractOrBuildQuery(fullErrorMsg, valueJson, headers, dbName);
+        const originalQuery = extractOrBuildQuery(fullErrorMsg, valueJson, dbName);
 
         const record = buildErrorRecord(errorMessage, originalQuery);
 

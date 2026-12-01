@@ -6,6 +6,7 @@
   "maxFindingsPerIssue": 25,
   "maxOpenSubIssues": 5,
   "maxRuleDescriptionChars": 20000,
+  "validation": "cd kafnus-ngsi && npm install && npm run lint && npm test",
   "changelog": {
     "file": "CHANGES_NEXT_RELEASE",
     "entry": "Hardening: sonar issues fixed"

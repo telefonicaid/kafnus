@@ -1,0 +1,42 @@
+{
+  "name": "mutable_without_timeinstant",
+  "fiware-service": "test",
+  "fiware-servicepath": "/notimeinstant",
+  "subscriptions": {
+    "mutable": {
+      "description": "Issue354:MUTABLE:without_timeinstant",
+      "status": "active",
+      "subject": {
+        "entities": [
+          {
+            "idPattern": ".*",
+            "type": "VERDE"
+          }
+        ]
+      },
+      "notification": {
+        "kafkaCustom": {
+          "url": "kafka://kafka:29092",
+          "topic": "smc_raw_mutable"
+        },
+        "attrs": [
+          "TimeInstant",
+          "temperature"
+        ]
+      }
+    }
+  },
+  "updateEntities": [
+    {
+      "id": "VERDE_NO_TI",
+      "type": "VERDE",
+      "temperature": {"value": 25.0, "type": "Float"}
+    },
+    {
+      "id": "VERDE_WITH_TI",
+      "type": "VERDE",
+      "TimeInstant": {"type": "DateTime", "value": "2026-01-01T12:00:00Z"},
+      "temperature": {"value": 26.0, "type": "Float"}
+    }
+  ]
+}

@@ -251,6 +251,15 @@ tested three-record case (`batch.size=3`), the duplicate-key record is logged
 while the valid rows before and after it persist. See
 `tests_end2end/batching/test_jdbc_batch_errors.py` for that specific behavior.
 
+#### JDBC sink failures that are not sent to the DLQ
+
+`errors.tolerance=all` covers converters and SMTs, plus the errors the JDBC sink itself reports: SQL errors, and missing
+tables or columns. Any other exception raised by the sink fails the task, which stops consuming its topic until it is
+fixed. This includes a record that lacks one of the configured `pk.fields`, in connector versions that do not report it.
+
+Restarting the task, or downgrading kafnus-ngsi, does not help, because the record is still the next one to be read.
+Fix the connector configuration and the pending records are processed, as long as the topic retention has not expired.
+
 ---
 
 ## HTTP Sink: Retry and DLQ Semantics
