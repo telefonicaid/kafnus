@@ -1,3 +1,12 @@
+1.7.0 (Dec 1st, 2026)
+
+- Add: kafnus-ngsi code coverage from the functional end-to-end tests (KAFNUS_TESTS_NGSI_COVERAGE), reported to SonarQube and Coveralls together with unit test coverage. CI workflows merged into a single ci.yml (#314)
+- Upgrade dep pymongo from 4.15.1 to 4.18.3 due to CWE-177
+- Hardening: sonar issues fixed (2 high, 14 medium, 21 low)
+- Fix: e2e lcov report only keeps statement lines so SonarQube does not add uncovered structural lines on top of the unit tests coverage
+- Fix: a mutable record without `TimeInstant` goes to the DLQ again instead of stopping the JDBC sink task, regression introduced in 1.6.0 (#354)
+- Remove: leftovers of the former HeaderRouter config (`header.key`, `target_table`) (#354)
+
 1.6.0 (Sep 14th, 2026)
 
 - Add: split historic entities by per-attribute metadata TimeInstant so each observation time is written as its own row, gated by the global KAFNUS_NGSI_SPLIT_BY_TIMEINSTANT flag (default off) (#294)
