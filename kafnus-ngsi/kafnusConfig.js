@@ -216,7 +216,7 @@ const envVarsSchema = {
         },
         KAFNUS_NGSI_ENSURE_TIMEINSTANT: {
             type: 'boolean',
-            default: false
+            default: true
         }
     }
 };

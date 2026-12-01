@@ -565,6 +565,10 @@ function buildKafkaKey(entity, keyFields, includeTimeinstant = false) {
     /**
      * Builds the Kafka message key with schema based on key_fields and optionally timeinstant.
      * This key is used for Kafnus Connect upsert mode or primary key definition.
+     *
+     * When `includeTimeinstant` is true, `timeinstant` is required (not optional) to match
+     * JDBC sink configuration that uses `pk.fields=entityid,timeinstant`. Records without
+     * timeinstant must go through `ensureTimeInstant` before this function is called.
      */
     const fields = [];
     const payload = {};
@@ -574,11 +578,8 @@ function buildKafkaKey(entity, keyFields, includeTimeinstant = false) {
     });
 
     if (includeTimeinstant) {
-        const hasTimeinstant = entity.timeinstant != null;
-        fields.push({ field: 'timeinstant', type: 'string', optional: !hasTimeinstant });
-        if (hasTimeinstant) {
-            payload.timeinstant = entity.timeinstant;
-        }
+        fields.push({ field: 'timeinstant', type: 'string', optional: false });
+        payload.timeinstant = entity.timeinstant;
     }
 
     return Buffer.from(
