@@ -408,7 +408,7 @@ The resulting field is base64-encoded and embedded in the Kafnus Connect payload
 Each record includes a structured key, depending on the flow:
 
 ```js
-function buildKafkaKey(entity, keyFields, includeTimeinstant = false) {
+function buildKafkaKey(entity, keyFields, includeTimeinstant = false, requireTimeinstant = false) {
     /**
      * Builds the Kafka message key with schema based on key_fields and optionally timeinstant.
      * This key is used for Kafnus Connect upsert mode or primary key definition.
@@ -417,6 +417,9 @@ function buildKafkaKey(entity, keyFields, includeTimeinstant = false) {
 ```
 
 Useful for upsert operations in JDBC sinks (`lastdata`, `mutable`).
+
+`timeinstant` in the key is optional in the `historic` flow and required in the `mutable` flow, whose sink has it in
+`pk.fields`.
 
 ---
 
@@ -430,6 +433,9 @@ Useful for upsert operations in JDBC sinks (`lastdata`, `mutable`).
   plain `INSERT` and does not need a primary key extracted from the record. `TimeInstant` is
   therefore **not required** — a notification without it is still inserted, with `timeinstant` left
   `NULL` in the destination table (uniqueness, if desired, is left to the table's own constraints).
+- ⚠️ **Since 1.6.0 this `pk.mode` is mandatory** and must be applied **before** upgrading kafnus-ngsi. With the former
+  `"pk.mode": "record_value"` and `"pk.fields": "entityid,timeinstant"`, a record without `TimeInstant` stops the sink
+  task (see [JDBC sink failures that are not sent to the DLQ](/doc/06_kafnus_connect.md#jdbc-sink-failures-that-are-not-sent-to-the-dlq)).
 
 ##### ⏱️ Per-attribute TimeInstant: splitting and ensuring
 
@@ -497,6 +503,7 @@ produces, since they all originate from the same notification.
 
 - Allows overwriting/updating mutable data.
 - Update rows with same `entityid` and `timeinstant`.
+- `TimeInstant` is required: a record without it is sent to the DLQ (unless `KAFNUS_NGSI_ENSURE_TIMEINSTANT` is enabled).
 - Output topic: `<PREFIX><service>_mutable<SUFFIX>`
 - Same `KAFNUS_NGSI_ENSURE_TIMEINSTANT` guarantee as in the `historic` flow — see above. Never splits, regardless of
   `KAFNUS_NGSI_SPLIT_BY_TIMEINSTANT`.

@@ -241,6 +241,7 @@ async function processEntity({
     topicName,
     flowSuffix,
     includeTimeinstant,
+    requireTimeinstant,
     keyFields,
     recvtime,
     producer,
@@ -253,7 +254,7 @@ async function processEntity({
 
     const kafkaMessage = toKafnusConnectSchema(fullEntity, schemaOverrides, attributesTypes, recvtime);
 
-    const kafkaKey = buildKafkaKey(fullEntity, keyFields, includeTimeinstant);
+    const kafkaKey = buildKafkaKey(fullEntity, keyFields, includeTimeinstant, requireTimeinstant);
 
     const headersOut = buildHeaders({
         context,
@@ -276,6 +277,7 @@ async function handleEntityCb(
         suffix = '',
         flowSuffix = '_historic',
         includeTimeinstant = true,
+        requireTimeinstant = false,
         keyFields = ['entityid'],
         splitByTimeInstant = false,
         ensureTimeInstant = false
@@ -310,6 +312,7 @@ async function handleEntityCb(
                     topicName,
                     flowSuffix,
                     includeTimeinstant,
+                    requireTimeinstant,
                     keyFields,
                     recvtime,
                     producer,

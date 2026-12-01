@@ -1,0 +1,33 @@
+[
+  {
+    "table": "test.notimeinstant_verde_mutable",
+    "rows": [
+      {
+        "entityid": "VERDE_WITH_TI",
+        "timeinstant": "2026-01-01T12:00:00Z",
+        "temperature": 26.0
+      }
+    ]
+  },
+  {
+    "table": "test.notimeinstant_verde_mutable",
+    "absent": [
+      {
+        "entityid": "VERDE_NO_TI"
+      }
+    ]
+  },
+  {
+    "table": "test.test_error_log",
+    "rows": [
+      {
+        "error": {
+          "contains": "Invalid null value for required STRING field"
+        },
+        "query": {
+          "contains": "VERDE_NO_TI"
+        }
+      }
+    ]
+  }
+]

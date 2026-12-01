@@ -133,5 +133,16 @@ describe('ngsiUtils.js', () => {
             const timeinstantField = parsed.schema.fields.find((f) => f.field === 'timeinstant');
             expect(timeinstantField.optional).toBe(true);
         });
+
+        test('Given entity without timeinstant and requireTimeinstant, When building key, Then timeinstant stays required so the record goes to the DLQ (#354)', () => {
+            const entity = { id: 'abc', type: 'Device' };
+            const buf = buildKafkaKey(entity, ['id', 'type'], true, true);
+            const parsed = JSON.parse(buf.toString('utf-8'));
+
+            expect(parsed.payload).not.toHaveProperty('timeinstant');
+
+            const timeinstantField = parsed.schema.fields.find((f) => f.field === 'timeinstant');
+            expect(timeinstantField.optional).toBe(false);
+        });
     });
 });

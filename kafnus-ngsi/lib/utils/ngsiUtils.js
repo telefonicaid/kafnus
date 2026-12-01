@@ -561,10 +561,15 @@ function toKafnusConnectSchema(entity, schemaOverrides = {}, attributeTypes = {}
     };
 }
 
-function buildKafkaKey(entity, keyFields, includeTimeinstant = false) {
+function buildKafkaKey(entity, keyFields, includeTimeinstant = false, requireTimeinstant = false) {
     /**
      * Builds the Kafka message key with schema based on key_fields and optionally timeinstant.
      * This key is used for Kafnus Connect upsert mode or primary key definition.
+     *
+     * `requireTimeinstant` declares `timeinstant` as required in the key schema even when the entity
+     * lacks it. The key converter then rejects the record, which errors.tolerance=all sends to the DLQ.
+     * Flows whose sink has `timeinstant` in pk.fields need it: the JDBC sink would otherwise fail with a
+     * ConnectException that errors.tolerance does not cover, stopping the whole task (see #354).
      */
     const fields = [];
     const payload = {};
@@ -575,7 +580,7 @@ function buildKafkaKey(entity, keyFields, includeTimeinstant = false) {
 
     if (includeTimeinstant) {
         const hasTimeinstant = entity.timeinstant != null;
-        fields.push({ field: 'timeinstant', type: 'string', optional: !hasTimeinstant });
+        fields.push({ field: 'timeinstant', type: 'string', optional: !hasTimeinstant && !requireTimeinstant });
         if (hasTimeinstant) {
             payload.timeinstant = entity.timeinstant;
         }
