@@ -626,16 +626,20 @@ async function fetchSonarIssues(sonar, projectKey) {
     }
 }
 
+export function isPartialRead({ read, total }) {
+    return read < total || read >= SONAR_MAX_RESULTS;
+}
+
 /**
  * Problem with what was read from Sonar, or null. Issues that could not be read
  * would be taken for fixed, and their sub-issues closed.
  */
 export function readProblem({ read, total, analysis }) {
+    if (isPartialRead({ read, total })) {
+        return `The open SonarQube issues could not be read completely (the API serves ${SONAR_MAX_RESULTS} at most).`;
+    }
     if (!analysis) {
         return 'The SonarQube project could not be read (check SONAR_READ_TOKEN and sonar.projectKey).';
-    }
-    if (read < total || read >= SONAR_MAX_RESULTS) {
-        return `Only ${read} of the open SonarQube issues could be read (the API serves ${SONAR_MAX_RESULTS} at most).`;
     }
     return null;
 }
@@ -713,8 +717,9 @@ async function main() {
     });
     const analysis = analyses?.analyses?.[0];
 
-    const unreliable = readProblem({ read: sonarIssues.length, total: sonarTotal, analysis });
-    if (unreliable && !dryRun) {
+    const counts = { read: sonarIssues.length, total: sonarTotal };
+    const unreliable = readProblem({ ...counts, analysis });
+    if (unreliable && (!dryRun || isPartialRead(counts))) {
         throw new Error(`${unreliable} Nothing was changed.`);
     }
     if (unreliable) {
