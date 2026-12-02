@@ -54,6 +54,11 @@ describe('ngsiUtils.js', () => {
         test('Given a valid POINT WKT, When converting, Then returns struct with wkb + srid', () => {
             const result = toWkbStructFromWkt('POINT (10 20)', 'location');
             expect(result.schema.field).toBe('location');
+            expect(result.schema.name).toBe('io.confluent.connect.jdbc.data.geometry.Geometry');
+            expect(result.schema.fields).toEqual([
+                { field: 'wkb', type: 'bytes' },
+                { field: 'srid', type: 'int32' }
+            ]);
             expect(result.payload.srid).toBe(4326);
             expect(typeof result.payload.wkb).toBe('string'); // base64
         });
@@ -85,6 +90,8 @@ describe('ngsiUtils.js', () => {
     });
 
     describe('toKafnusConnectSchema (BDD)', () => {
+        const point = toWkbStructFromWkt('POINT (2 41)', 'point').payload;
+
         test('Given a simple entity, When building schema, Then payload includes recvtime', () => {
             const entity = { temperature: 21.5 };
             const result = toKafnusConnectSchema(entity, {}, { temperature: 'Float' });
@@ -106,6 +113,88 @@ describe('ngsiUtils.js', () => {
             const result = toKafnusConnectSchema(entity, {}, { temperature: 'Float' }, '2025-06-26T12:45:00.123Z');
 
             expect(result.payload.recvtime).toBe('2025-06-26T12:45:00.123Z');
+        });
+
+        test.each([
+            [
+                'Geometry',
+                'location',
+                {
+                    type: 'struct',
+                    name: 'io.confluent.connect.jdbc.data.geometry.Geometry',
+                    version: 1,
+                    fields: [
+                        { field: 'wkb', type: 'bytes' },
+                        { field: 'srid', type: 'int32', optional: true }
+                    ],
+                    optional: false
+                },
+                point
+            ],
+            [
+                'Geography',
+                'geography',
+                {
+                    type: 'struct',
+                    name: 'org.apache.kafka.connect.data.geometry.Geography',
+                    version: 1,
+                    fields: [
+                        { field: 'wkb', type: 'bytes' },
+                        { field: 'srid', type: 'int32', optional: true }
+                    ],
+                    optional: false
+                },
+                point
+            ],
+            [
+                'Point',
+                'point',
+                {
+                    type: 'struct',
+                    name: 'io.confluent.connect.jdbc.data.geometry.Point',
+                    version: 1,
+                    fields: [
+                        { field: 'x', type: 'double' },
+                        { field: 'y', type: 'double' },
+                        { field: 'wkb', type: 'bytes', optional: true },
+                        { field: 'srid', type: 'int32', optional: true }
+                    ],
+                    optional: false
+                },
+                { x: 2, y: 41, ...point }
+            ],
+            [
+                'ZonedTime',
+                'zoned_time',
+                {
+                    type: 'string',
+                    name: 'io.confluent.connect.jdbc.time.ZonedTime',
+                    version: 1,
+                    optional: false
+                },
+                '12:34:56.123+02:00'
+            ],
+            [
+                'ZonedTimestamp',
+                'zoned_timestamp',
+                {
+                    type: 'string',
+                    name: 'io.confluent.connect.jdbc.time.ZonedTimestamp',
+                    version: 1,
+                    optional: false
+                },
+                '2025-05-15T12:34:56.123+02:00'
+            ]
+        ])('preserves the JDBC %s logical schema and value', (typeName, field, fieldSchema, value) => {
+            const result = toKafnusConnectSchema(
+                { [field]: value },
+                { [field]: { field, ...fieldSchema } },
+                {},
+                '2025-06-26T12:45:00.123Z'
+            );
+
+            expect(result.schema.fields).toContainEqual({ field, ...fieldSchema });
+            expect(result.payload[field]).toEqual(value);
         });
     });
 
