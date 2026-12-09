@@ -19,7 +19,10 @@
 ARG NODE_VERSION=24-slim
 FROM node:${NODE_VERSION}
 
-COPY . /opt/kafnus/kafnus-ngsi
+# Only the files needed at runtime: tests, local .env files or node_modules must
+# not end up in the image. Add here any new file the service needs.
+COPY package.json index.js kafnusConfig.js /opt/kafnus/kafnus-ngsi/
+COPY lib /opt/kafnus/kafnus-ngsi/lib
 
 WORKDIR /opt/kafnus/kafnus-ngsi
 # hadolint ignore=DL3008,DL3009,DL3015

@@ -1,1 +1,1 @@
-
+- Hardening: kafnus-ngsi Docker image only copies the files needed at runtime (package.json, index.js, kafnusConfig.js and lib/) (#362)
