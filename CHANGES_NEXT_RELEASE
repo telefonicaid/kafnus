@@ -1,1 +1,1 @@
-- Hardening: kafnus-ngsi Docker image only copies the files needed at runtime (package.json, index.js, kafnusConfig.js and lib/), so local files such as .env, node_modules or coverage reports no longer end up in it, nor do tests or scripts (#362)
+- Hardening: kafnus-ngsi Docker image only copies the files needed at runtime (package.json, index.js, kafnusConfig.js and lib/) (#362)
