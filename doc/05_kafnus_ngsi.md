@@ -163,7 +163,7 @@ curl -i -X GET 'http://localhost:8000/admin/log'
 curl -i -X PUT 'http://localhost:8000/admin/log?level=DEBUG'
 ```
 
-> ⚠️ Levels: `TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR`. Changes are **immediate**.
+> ⚠️ Levels: `DEBUG`, `INFO`, `WARN`, `ERROR`. Changes are **immediate**.
 
 **Health check:**
 `/health` now returns operational pipeline information, not only keepalive status.

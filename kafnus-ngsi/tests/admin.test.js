@@ -291,12 +291,12 @@ describe('admin.js /admin/log endpoint', () => {
         expect(logger.info).toHaveBeenCalledWith('Log level changed to: DEBUG');
     });
 
-    test('PUT /admin/log?level=trace changes level to uppercase TRACE', async () => {
-        const response = await requestJson(port, 'PUT', '/admin/log?level=trace');
+    test('PUT /admin/log?level=warn changes level to uppercase WARN', async () => {
+        const response = await requestJson(port, 'PUT', '/admin/log?level=warn');
 
         expect(response.statusCode).toBe(200);
-        expect(response.body).toEqual({ ok: true, level: 'TRACE' });
-        expect(logger.setLevel).toHaveBeenCalledWith('TRACE');
+        expect(response.body).toEqual({ ok: true, level: 'WARN' });
+        expect(logger.setLevel).toHaveBeenCalledWith('WARN');
     });
 
     test('PUT /admin/log without level parameter returns 400', async () => {
