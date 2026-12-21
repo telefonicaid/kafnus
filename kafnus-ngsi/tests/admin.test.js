@@ -189,7 +189,7 @@ describe('admin.js runtime config endpoint', () => {
 
         expect(response.statusCode).toBe(200);
         expect(response.body.admin.endpoints).toEqual(
-            expect.arrayContaining(['/metrics', '/health', '/logLevel', '/admin/log', '/config'])
+            expect.arrayContaining(['/metrics', '/health', '/admin/log', '/config'])
         );
     });
 
@@ -249,67 +249,6 @@ describe('admin.js /metrics endpoint', () => {
             error: 'NotAcceptable',
             description: 'Accept header must allow Prometheus text format (text/plain or */*)'
         });
-    });
-});
-
-describe('admin.js /logLevel endpoint', () => {
-    let startAdminServer;
-    let logger;
-    let server;
-    let port;
-
-    beforeAll(() => {
-        ({ startAdminServer } = require('../lib/utils/admin'));
-    });
-
-    beforeEach(async () => {
-        logger = createLoggerMock();
-        server = startAdminServer(logger, 0);
-        await new Promise((resolve) => server.once('listening', resolve));
-        port = server.address().port;
-    });
-
-    afterEach(async () => {
-        if (server) {
-            await new Promise((resolve) => server.close(resolve));
-        }
-    });
-
-    test('GET /logLevel returns current level', async () => {
-        const response = await requestJson(port, 'GET', '/logLevel');
-
-        expect(response.statusCode).toBe(200);
-        expect(response.body).toEqual({ level: 'INFO' });
-    });
-
-    test('POST /logLevel with valid level changes it and returns ok', async () => {
-        const response = await requestJson(port, 'POST', '/logLevel', { level: 'debug' });
-
-        expect(response.statusCode).toBe(200);
-        expect(response.body).toEqual({ ok: true, level: 'DEBUG' });
-        expect(logger.setLevel).toHaveBeenCalledWith('DEBUG');
-        expect(logger.info).toHaveBeenCalledWith('Log level changed to: DEBUG');
-    });
-
-    test('POST /logLevel without level field returns 400', async () => {
-        const response = await requestJson(port, 'POST', '/logLevel', {});
-
-        expect(response.statusCode).toBe(400);
-        expect(response.body).toEqual({ error: 'Missing "level" field' });
-    });
-
-    test('POST /logLevel with invalid JSON body returns 400', async () => {
-        const response = await requestRaw(port, 'POST', '/logLevel', 'not-json{');
-
-        expect(response.statusCode).toBe(400);
-        expect(JSON.parse(response.body)).toEqual({ error: 'Invalid JSON' });
-    });
-
-    test('DELETE /logLevel returns 405 with Allow header', async () => {
-        const response = await requestJson(port, 'DELETE', '/logLevel');
-
-        expect(response.statusCode).toBe(405);
-        expect(response.headers.allow).toBe('GET, POST');
     });
 });
 
@@ -423,7 +362,7 @@ describe('admin.js unknown routes and error handling', () => {
             throw new Error('boom');
         });
 
-        const response = await requestJson(port, 'GET', '/logLevel');
+        const response = await requestJson(port, 'GET', '/admin/log');
 
         expect(response.statusCode).toBe(500);
         expect(response.body).toEqual({ error: 'InternalServerError' });
@@ -521,13 +460,6 @@ describe('admin.js helpers and edge cases', () => {
         if (server) {
             await new Promise((resolve) => server.close(resolve));
         }
-    });
-
-    test('POST /logLevel with empty body returns 400 missing level', async () => {
-        const response = await requestJson(port, 'POST', '/logLevel');
-
-        expect(response.statusCode).toBe(400);
-        expect(response.body).toEqual({ error: 'Missing "level" field' });
     });
 
     test('request with unparsable URL falls back to "/" and returns 404', async () => {

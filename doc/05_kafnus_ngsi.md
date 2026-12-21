@@ -154,31 +154,16 @@ Kafnus-NGSI exposes an **Admin HTTP endpoint** on `KAFNUS_NGSI_ADMIN_PORT` (defa
 **Check current log level:**
 
 ```bash
-curl -s http://localhost:8000/logLevel | jq .
-```
-
-**Change log level:**
-
-```bash
-curl -X POST -H "Content-Type: application/json" \
-     -d '{"level": "DEBUG"}' \
-     http://localhost:8000/logLevel
-```
-
-**Check current log level (FIWARE-compliant):**
-
-```bash
 curl -i -X GET 'http://localhost:8000/admin/log'
 ```
 
-**Change log level (FIWARE-compliant):**
+**Change log level:**
 
 ```bash
 curl -i -X PUT 'http://localhost:8000/admin/log?level=DEBUG'
 ```
 
 > ⚠️ Levels: `TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR`. Changes are **immediate**.
-> Both endpoints (`/logLevel` and `/admin/log`) are available. The `/admin/log` endpoint follows FIWARE component conventions.
 
 **Health check:**
 `/health` now returns operational pipeline information, not only keepalive status.
