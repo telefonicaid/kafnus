@@ -189,7 +189,7 @@ describe('admin.js runtime config endpoint', () => {
 
         expect(response.statusCode).toBe(200);
         expect(response.body.admin.endpoints).toEqual(
-            expect.arrayContaining(['/metrics', '/health', '/logLevel', '/config'])
+            expect.arrayContaining(['/metrics', '/health', '/logLevel', '/admin/log', '/config'])
         );
     });
 
@@ -310,6 +310,82 @@ describe('admin.js /logLevel endpoint', () => {
 
         expect(response.statusCode).toBe(405);
         expect(response.headers.allow).toBe('GET, POST');
+    });
+});
+
+describe('admin.js /admin/log endpoint', () => {
+    let startAdminServer;
+    let logger;
+    let server;
+    let port;
+
+    beforeAll(() => {
+        ({ startAdminServer } = require('../lib/utils/admin'));
+    });
+
+    beforeEach(async () => {
+        logger = createLoggerMock();
+        server = startAdminServer(logger, 0);
+        await new Promise((resolve) => server.once('listening', resolve));
+        port = server.address().port;
+    });
+
+    afterEach(async () => {
+        if (server) {
+            await new Promise((resolve) => server.close(resolve));
+        }
+    });
+
+    test('GET /admin/log returns current level', async () => {
+        const response = await requestJson(port, 'GET', '/admin/log');
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toEqual({ level: 'INFO' });
+    });
+
+    test('PUT /admin/log?level=DEBUG changes level and returns ok', async () => {
+        const response = await requestJson(port, 'PUT', '/admin/log?level=DEBUG');
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toEqual({ ok: true, level: 'DEBUG' });
+        expect(logger.setLevel).toHaveBeenCalledWith('DEBUG');
+        expect(logger.info).toHaveBeenCalledWith('Log level changed to: DEBUG');
+    });
+
+    test('PUT /admin/log?level=trace changes level to uppercase TRACE', async () => {
+        const response = await requestJson(port, 'PUT', '/admin/log?level=trace');
+
+        expect(response.statusCode).toBe(200);
+        expect(response.body).toEqual({ ok: true, level: 'TRACE' });
+        expect(logger.setLevel).toHaveBeenCalledWith('TRACE');
+    });
+
+    test('PUT /admin/log without level parameter returns 400', async () => {
+        const response = await requestJson(port, 'PUT', '/admin/log');
+
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: 'Missing "level" query parameter' });
+    });
+
+    test('PUT /admin/log?level= with empty parameter returns 400', async () => {
+        const response = await requestJson(port, 'PUT', '/admin/log?level=');
+
+        expect(response.statusCode).toBe(400);
+        expect(response.body).toEqual({ error: 'Missing "level" query parameter' });
+    });
+
+    test('POST /admin/log returns 405 with Allow header', async () => {
+        const response = await requestJson(port, 'POST', '/admin/log');
+
+        expect(response.statusCode).toBe(405);
+        expect(response.headers.allow).toBe('GET, PUT');
+    });
+
+    test('DELETE /admin/log returns 405 with Allow header', async () => {
+        const response = await requestJson(port, 'DELETE', '/admin/log');
+
+        expect(response.statusCode).toBe(405);
+        expect(response.headers.allow).toBe('GET, PUT');
     });
 });
 

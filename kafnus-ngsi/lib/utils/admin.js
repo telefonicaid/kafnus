@@ -221,7 +221,13 @@ function getStatusClass(statusCode) {
 }
 
 function normalizeRoute(pathname) {
-    if (pathname === '/metrics' || pathname === '/health' || pathname === '/logLevel' || pathname === '/config') {
+    if (
+        pathname === '/metrics' ||
+        pathname === '/health' ||
+        pathname === '/logLevel' ||
+        pathname === '/admin/log' ||
+        pathname === '/config'
+    ) {
         return pathname;
     }
 
@@ -362,7 +368,7 @@ function buildHealthPayload(logger, port) {
         admin: {
             port,
             logLevel: logger.getLevel(),
-            endpoints: ['/metrics', '/health', '/logLevel', '/config']
+            endpoints: ['/metrics', '/health', '/logLevel', '/admin/log', '/config']
         },
         pipeline: buildPipelineSnapshot(),
         metrics: {
@@ -442,6 +448,45 @@ function handleConfigRequest(req, res) {
     res.end();
 }
 
+function handleAdminLogRequest(req, res, logger) {
+    if (req.method === 'GET') {
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ level: logger.getLevel() }));
+        return;
+    }
+
+    if (req.method === 'PUT') {
+        try {
+            const url = new URL(req.url, 'http://localhost');
+            const level = url.searchParams.get('level');
+
+            if (!level) {
+                res.statusCode = 400;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ error: 'Missing "level" query parameter' }));
+                return;
+            }
+
+            const normalized = level.toUpperCase();
+            logger.setLevel(normalized);
+            logger.info(`Log level changed to: ${normalized}`);
+
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ ok: true, level: normalized }));
+        } catch (err) {
+            logger.error(`Error in admin log request: ${err.message || err}`);
+            res.statusCode = 400;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ error: 'Invalid request' }));
+        }
+        return;
+    }
+
+    res.statusCode = 405;
+    res.setHeader('Allow', 'GET, PUT');
+    res.end();
+}
+
 async function handleAdminRequest(req, res, logger, port, route) {
     try {
         if (route === '/metrics' && req.method === 'GET') {
@@ -450,6 +495,10 @@ async function handleAdminRequest(req, res, logger, port, route) {
         }
         if (route === '/logLevel') {
             await handleLogLevelRequest(req, res, logger);
+            return;
+        }
+        if (route === '/admin/log') {
+            handleAdminLogRequest(req, res, logger);
             return;
         }
         if (route === '/config') {
@@ -493,6 +542,7 @@ function startAdminServer(logger, port = 8000) {
     server.listen(port, () => {
         logger.info(`Metrics server listening on http://localhost:${port}/metrics`);
         logger.info(`Log level endpoint enabled at http://localhost:${port}/logLevel`);
+        logger.info(`Admin log endpoint enabled at http://localhost:${port}/admin/log`);
         logger.info(`Health check endpoint enabled at http://localhost:${port}/health`);
         logger.info(`Runtime config endpoint enabled at http://localhost:${port}/config`);
     });
